@@ -107,7 +107,10 @@ export class BaseRowService {
       // Atomic merge so concurrent collaborators editing different cells
       // cannot overwrite each other with a stale read-modify-write snapshot.
       // A null value deletes the key (see the jsonb_set_many migration helper).
-      cells: sql`jsonb_set_many(cells, ${JSON.stringify(applied)}::jsonb)`,
+      // The cast must go through ::text: binding a JS string and casting it
+      // straight to jsonb yields a jsonb *string*, which the helper rejects
+      // (jsonb_typeof <> 'object'), silently leaving the cells unchanged.
+      cells: sql`jsonb_set_many(cells, ${JSON.stringify(applied)}::text::jsonb)`,
       lastUpdatedById: user.id,
       updatedAt: new Date(),
     };

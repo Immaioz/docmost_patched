@@ -259,7 +259,9 @@ export class BaseFilterService {
 
     if (op === 'all') {
       if (ids.length === 0) return sql<SqlBool>`TRUE`;
-      return sql<SqlBool>`${arr} @> ${JSON.stringify(ids)}::jsonb`;
+      // Same ::text::jsonb rule as everywhere else: a bound string cast
+      // directly to jsonb is a jsonb string, and `array @> string` is never true.
+      return sql<SqlBool>`${arr} @> ${JSON.stringify(ids)}::text::jsonb`;
     }
 
     if (op === 'neq') {
