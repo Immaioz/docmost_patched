@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectKysely } from 'nestjs-kysely';
 import { sql } from 'kysely';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
@@ -71,6 +75,14 @@ export class BaseViewService {
 
     const existing = await this.findView(page.id, dto.viewId);
 
+    if (
+      dto.expectedForm !== undefined &&
+      JSON.stringify((existing.config as ViewConfig)?.form ?? {}) !==
+        JSON.stringify(dto.expectedForm)
+    ) {
+      throw new ConflictException('The form changed. Reload it and try again.');
+    }
+
     const patch: Record<string, unknown> = { updatedAt: new Date() };
     if (dto.name !== undefined) patch.name = dto.name;
     if (dto.type !== undefined) patch.type = dto.type;
@@ -97,6 +109,7 @@ export class BaseViewService {
       operation: 'base:view:updated',
       pageId: page.id,
       view,
+      requestId: dto.requestId ?? null,
     });
 
     return view;

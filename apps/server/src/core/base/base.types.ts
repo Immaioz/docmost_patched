@@ -23,7 +23,7 @@ export type BasePropertyType =
   | 'formula'
   | 'longText';
 
-export type BaseViewType = 'table' | 'kanban' | 'calendar' | 'timeline';
+export type BaseViewType = 'table' | 'kanban' | 'calendar' | 'timeline' | 'form';
 
 export type TypeOptions = Record<string, unknown>;
 
@@ -74,6 +74,75 @@ export type FilterGroup = {
 
 export type FilterNode = FilterCondition | FilterGroup;
 
+export type FormFieldConfig = {
+  propertyId: string;
+  label?: string;
+  description?: string;
+  required?: boolean;
+};
+
+export type FormConfig = {
+  title?: string;
+  description?: string;
+  fields?: FormFieldConfig[];
+  submitLabel?: string;
+  successTitle?: string;
+  successMessage?: string;
+  allowResubmit?: boolean;
+};
+
+export type FormAccess = 'none' | 'workspace' | 'public';
+
+export type FormShareInfo = {
+  viewId: string;
+  access: FormAccess;
+  key: string | null;
+  publicSharingAllowed: boolean;
+};
+
+export type PublicFormField = {
+  propertyId: string;
+  type: string;
+  label: string;
+  description: string | null;
+  required: boolean;
+  defaultValue: unknown;
+  choices?: { id: string; name: string; color: string }[];
+  numberFormat?: Record<string, unknown>;
+  allowMultiple?: boolean;
+  includeTime?: boolean;
+  dateFormat?: string;
+  timeFormat?: string;
+};
+
+export type PublicForm = {
+  title: string | null;
+  description: string | null;
+  submitLabel: string | null;
+  successTitle: string | null;
+  successMessage: string | null;
+  allowResubmit: boolean;
+  access: Exclude<FormAccess, 'none'>;
+  fields: PublicFormField[];
+};
+
+export type PublicFormResponse =
+  | {
+      status: 'open';
+      form: PublicForm;
+      respondent: {
+        name: string | null;
+        email: string;
+        avatarUrl: string | null;
+      } | null;
+      users: Record<
+        string,
+        { id: string; name: string | null; avatarUrl: string | null }
+      >;
+    }
+  | { status: 'closed' }
+  | { status: 'signInRequired'; workspaceName: string };
+
 export type ViewConfig = {
   sorts?: ViewSortConfig[];
   filter?: FilterGroup;
@@ -97,6 +166,7 @@ export type ViewConfig = {
     tableWidth?: number;
     tablePropertyIds?: string[];
   };
+  form?: FormConfig;
 };
 
 export type ViewConfigPatch = {
@@ -273,7 +343,7 @@ export const PROPERTY_TYPES: BasePropertyType[] = [
   'longText',
 ];
 
-export const VIEW_TYPES: BaseViewType[] = ['table', 'kanban', 'calendar', 'timeline'];
+export const VIEW_TYPES: BaseViewType[] = ['table', 'kanban', 'calendar', 'timeline', 'form'];
 
 export function encodeOffsetCursor(offset: number): string {
   return Buffer.from(String(offset), 'utf8').toString('base64url');

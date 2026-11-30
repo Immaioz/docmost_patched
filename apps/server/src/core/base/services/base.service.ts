@@ -101,7 +101,9 @@ export class BaseService {
           ? 'Calendar'
           : dto.template === 'timeline'
             ? 'Timeline'
-            : 'Untitled base');
+            : dto.template === 'form'
+              ? 'Form'
+              : 'Untitled base');
 
     const page = await this.pageService.create(
       user.id,
@@ -181,7 +183,7 @@ export class BaseService {
         page,
         user,
         page.workspaceId,
-        template as 'kanban' | 'calendar' | 'timeline' | undefined,
+        template as 'kanban' | 'calendar' | 'timeline' | 'form' | undefined,
       );
     }
 
@@ -533,11 +535,12 @@ export class BaseService {
     page: Page,
     user: User,
     workspaceId: string,
-    template?: 'kanban' | 'calendar' | 'timeline',
+    template?: 'kanban' | 'calendar' | 'timeline' | 'form',
   ): Promise<void> {
     const kanban = template === 'kanban';
     const calendar = template === 'calendar';
     const timeline = template === 'timeline';
+    const form = template === 'form';
     let position = generateJitteredKeyBetween(null, null);
     const namePropertyId = randomUUID();
 
@@ -607,20 +610,24 @@ export class BaseService {
         ? 'calendar'
         : timeline
           ? 'timeline'
-          : 'table';
+          : form
+            ? 'form'
+            : 'table';
     const config: ViewConfig = kanban
       ? { groupByPropertyId }
       : calendar
         ? { calendar: { datePropertyId } }
         : timeline
           ? { timeline: { datePropertyId } }
-          : {};
+          : form
+            ? { form: {} }
+            : {};
 
     await this.db
       .insertInto('baseViews')
       .values({
         pageId: page.id,
-        name: kanban ? 'Kanban' : calendar ? 'Calendar' : timeline ? 'Timeline' : 'Table',
+        name: kanban ? 'Kanban' : calendar ? 'Calendar' : timeline ? 'Timeline' : form ? 'Form' : 'Table',
         type: viewType,
         position: viewPosition,
         config: sql`${JSON.stringify(config)}::text::jsonb` as any,

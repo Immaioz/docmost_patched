@@ -37,8 +37,8 @@ export class CreateBaseDto {
   parentPageId?: string;
 
   @IsOptional()
-  @IsIn(['kanban', 'calendar', 'timeline'])
-  template?: 'kanban' | 'calendar' | 'timeline';
+  @IsIn(['kanban', 'calendar', 'timeline', 'form'])
+  template?: 'kanban' | 'calendar' | 'timeline' | 'form';
 }
 
 export class BasePageDto {
@@ -68,8 +68,8 @@ export class ConvertBaseDto {
   pageId: string;
 
   @IsOptional()
-  @IsIn(['kanban', 'calendar', 'timeline'])
-  template?: 'kanban' | 'calendar' | 'timeline';
+  @IsIn(['kanban', 'calendar', 'timeline', 'form'])
+  template?: 'kanban' | 'calendar' | 'timeline' | 'form';
 }
 
 export class ListBasesDto {
@@ -363,6 +363,14 @@ export class UpdateViewDto {
   @IsOptional()
   @IsString()
   position?: string;
+
+  @IsOptional()
+  @IsObject()
+  expectedForm?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsString()
+  requestId?: string;
 }
 
 export class DeleteViewDto {
