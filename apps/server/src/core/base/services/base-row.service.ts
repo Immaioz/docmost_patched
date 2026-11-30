@@ -274,16 +274,24 @@ export class BaseRowService {
       throw new BadRequestException('Calendar date property not found');
     }
 
-    // A date cell is either the legacy scalar string or {start, end}.
+    // A date cell is either the legacy scalar string or {start, end?}.
     // Compare whole days so a range overlapping the window is included.
-    const cellPart = (key: 'start' | 'end') => sql<string>`coalesce(
+    const start = sql<string>`coalesce(
       CASE WHEN jsonb_typeof(base_rows.cells -> ${dto.propertyId}) = 'object'
-        THEN base_rows.cells #>> ARRAY[${dto.propertyId}, ${key}]
+        THEN base_rows.cells #>> ARRAY[${dto.propertyId}, 'start']
       END,
       base_rows.cells ->> ${dto.propertyId}
     )`;
-    const start = cellPart('start');
-    const end = cellPart('end');
+    // Single-day cells have no end: use the start so they are not filtered out.
+    const end = sql<string>`coalesce(
+      CASE WHEN jsonb_typeof(base_rows.cells -> ${dto.propertyId}) = 'object'
+        THEN coalesce(
+          base_rows.cells #>> ARRAY[${dto.propertyId}, 'end'],
+          base_rows.cells #>> ARRAY[${dto.propertyId}, 'start']
+        )
+      END,
+      base_rows.cells ->> ${dto.propertyId}
+    )`;
     const inWindow = sql<SqlBool>`(
       ${start} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
       AND ${end} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
