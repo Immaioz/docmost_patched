@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { EnvironmentService } from './environment.service';
+import { Feature } from '../../common/features';
 
 @Injectable()
 export class LicenseCheckService {
@@ -58,7 +59,9 @@ export class LicenseCheckService {
       });
       return licenseService.getFeatures(licenseKey);
     } catch {
-      return ['bases', 'mfa', 'sso:custom', 'page:permissions', 'comment:resolution', 'api:keys', 'scim', 'ai', 'attachment:indexing', 'import:confluence', 'import:docx', 'import:pdf', 'security:settings', 'audit:logs', 'retention', 'sharing:controls', 'comment:viewer', 'templates', 'export:pdf', 'spaces:personal', 'export:docx', 'integrations', 'integrations:advanced', 'oauth', 'ai:controls', 'mcp', 'mcp:controls', 'public-space:appearance', 'siem', 'page:verification'];
+      // No EE submodule on self-hosted: report every feature as enabled so
+      // client entitlement checks stay in sync with useHasFeature.
+      return Object.values(Feature);
     }
   }
 
@@ -69,7 +72,7 @@ export class LicenseCheckService {
         const { getFeaturesForCloudPlan } = require('../../ee/licence/feature-registry');
         return [...getFeaturesForCloudPlan(plan)];
       } catch {
-        return ['bases', 'mfa', 'sso:custom', 'page:permissions'];
+        return Object.values(Feature);
       }
     }
 

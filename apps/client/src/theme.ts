@@ -3,10 +3,18 @@ import {
   createTheme,
   CSSVariablesResolver,
   MantineColorsTuple,
+  Portal,
   Tabs,
   Tooltip,
   v8CssVariablesResolver,
 } from "@mantine/core";
+
+// Without a target every Portal finds the shared node with a document-wide
+// querySelector, and each closed tooltip and popover on a page mounts one.
+const sharedPortalNode = document.createElement("div");
+sharedPortalNode.setAttribute("data-portal", "true");
+sharedPortalNode.setAttribute("data-mantine-shared-portal-node", "true");
+document.body.appendChild(sharedPortalNode);
 
 const blue: MantineColorsTuple = [
   "#e7f3ff",
@@ -41,6 +49,9 @@ export const theme = createTheme({
   },
   defaultRadius: 'sm',
   components: {
+    Portal: Portal.extend({
+      defaultProps: { target: sharedPortalNode },
+    }),
     Tooltip: Tooltip.extend({
       defaultProps: {
         events: { hover: true, focus: true, touch: false },
@@ -129,5 +140,8 @@ export const mantineCssResolver: CSSVariablesResolver = (theme) => ({
     ...v8CssVariablesResolver(theme).dark,
     "--mantine-color-dark-light-color": "var(--mantine-color-gray-4)",
     "--mantine-color-dark-light-hover": "var(--mantine-color-default-hover)",
+    // Mantine's dark placeholder (dark.3, about 2.8:1) fails WCAG AA 4.5:1.
+    // #9a9a9a gives 4.83:1 on dark.6 popovers and 5.52:1 on the dark.7 body.
+    "--mantine-color-placeholder": "#9a9a9a",
   },
 });
