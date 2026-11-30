@@ -1,18 +1,26 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   HttpCode,
   HttpStatus,
+  PayloadTooLargeException,
   Post,
+  Req,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FastifyReply } from 'fastify';
+import * as bytes from 'bytes';
 import type { User, Workspace } from '@docmost/db/types/entity.types';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { AuthWorkspace } from '../../common/decorators/auth-workspace.decorator';
 import { SkipTransform } from '../../common/decorators/skip-transform.decorator';
+import { FileInterceptor } from '../../common/interceptors/file.interceptor';
+import { EnvironmentService } from '../../integrations/environment/environment.service';
+import { BaseImportService } from './services/base-import.service';
 import { BaseService } from './services/base.service';
 import { BasePropertyService } from './services/base-property.service';
 import { BaseRowService } from './services/base-row.service';
@@ -50,6 +58,8 @@ export class BaseController {
     private readonly propertyService: BasePropertyService,
     private readonly rowService: BaseRowService,
     private readonly viewService: BaseViewService,
+    private readonly importService: BaseImportService,
+    private readonly environmentService: EnvironmentService,
   ) {}
 
   @HttpCode(HttpStatus.OK)
@@ -108,6 +118,34 @@ export class BaseController {
     );
 
     return content;
+  }
+
+  @UseInterceptors(FileInterceptor)
+  @HttpCode(HttpStatus.OK)
+  @Post('import-csv')
+  async importCsv(
+    @Req() req: any,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    const maxFileSize = bytes(this.environmentService.getFileImportSizeLimit());
+    let file;
+    try {
+      file = await req.file({
+        limits: { fileSize: maxFileSize, fields: 2, files: 1 },
+      });
+    } catch (err: any) {
+      if (err?.statusCode === 413) {
+        throw new PayloadTooLargeException(
+          `File too large. Exceeds the ${this.environmentService.getFileImportSizeLimit()} import limit`,
+        );
+      }
+      throw err;
+    }
+    if (!file) {
+      throw new BadRequestException('Failed to upload file');
+    }
+    return this.importService.enqueue(file, user, workspace);
   }
 
   @HttpCode(HttpStatus.OK)

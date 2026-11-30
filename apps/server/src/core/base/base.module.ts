@@ -7,6 +7,8 @@ import { BaseRowService } from './services/base-row.service';
 import { BaseService } from './services/base.service';
 import { BaseViewService } from './services/base-view.service';
 import { BaseWsService } from './realtime/base-ws.service';
+import { BaseImportService } from './services/base-import.service';
+import { BaseImportProcessor } from './processors/base-import.processor';
 
 @Module({
   imports: [PageModule],
@@ -18,6 +20,8 @@ import { BaseWsService } from './realtime/base-ws.service';
     BaseRowService,
     BaseFilterService,
     BaseWsService,
+    BaseImportService,
+    BaseImportProcessor,
   ],
   exports: [BaseService, BaseWsService],
 })
