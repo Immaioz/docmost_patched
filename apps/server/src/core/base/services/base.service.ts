@@ -99,7 +99,9 @@ export class BaseService {
         ? 'Kanban'
         : dto.template === 'calendar'
           ? 'Calendar'
-          : 'Untitled base');
+          : dto.template === 'timeline'
+            ? 'Timeline'
+            : 'Untitled base');
 
     const page = await this.pageService.create(
       user.id,
@@ -179,7 +181,7 @@ export class BaseService {
         page,
         user,
         page.workspaceId,
-        template as 'kanban' | 'calendar' | undefined,
+        template as 'kanban' | 'calendar' | 'timeline' | undefined,
       );
     }
 
@@ -531,10 +533,11 @@ export class BaseService {
     page: Page,
     user: User,
     workspaceId: string,
-    template?: 'kanban' | 'calendar',
+    template?: 'kanban' | 'calendar' | 'timeline',
   ): Promise<void> {
     const kanban = template === 'kanban';
     const calendar = template === 'calendar';
+    const timeline = template === 'timeline';
     let position = generateJitteredKeyBetween(null, null);
     const namePropertyId = randomUUID();
 
@@ -555,15 +558,15 @@ export class BaseService {
       .execute();
 
     let groupByPropertyId: string | undefined;
-    let calendarDatePropertyId: string | undefined;
+    let datePropertyId: string | undefined;
 
-    if (calendar) {
-      calendarDatePropertyId = randomUUID();
+    if (calendar || timeline) {
+      datePropertyId = randomUUID();
       position = generateJitteredKeyBetween(position, null);
       await this.db
         .insertInto('baseProperties')
         .values({
-          id: calendarDatePropertyId,
+          id: datePropertyId,
           pageId: page.id,
           name: 'Date',
           type: 'date',
@@ -602,18 +605,22 @@ export class BaseService {
       ? 'kanban'
       : calendar
         ? 'calendar'
-        : 'table';
+        : timeline
+          ? 'timeline'
+          : 'table';
     const config: ViewConfig = kanban
       ? { groupByPropertyId }
       : calendar
-        ? { calendar: { datePropertyId: calendarDatePropertyId } }
-        : {};
+        ? { calendar: { datePropertyId } }
+        : timeline
+          ? { timeline: { datePropertyId } }
+          : {};
 
     await this.db
       .insertInto('baseViews')
       .values({
         pageId: page.id,
-        name: kanban ? 'Kanban' : calendar ? 'Calendar' : 'Table',
+        name: kanban ? 'Kanban' : calendar ? 'Calendar' : timeline ? 'Timeline' : 'Table',
         type: viewType,
         position: viewPosition,
         config: sql`${JSON.stringify(config)}::text::jsonb` as any,

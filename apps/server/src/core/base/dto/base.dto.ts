@@ -37,8 +37,8 @@ export class CreateBaseDto {
   parentPageId?: string;
 
   @IsOptional()
-  @IsIn(['kanban', 'calendar'])
-  template?: 'kanban' | 'calendar';
+  @IsIn(['kanban', 'calendar', 'timeline'])
+  template?: 'kanban' | 'calendar' | 'timeline';
 }
 
 export class BasePageDto {
@@ -68,8 +68,8 @@ export class ConvertBaseDto {
   pageId: string;
 
   @IsOptional()
-  @IsIn(['kanban', 'calendar'])
-  template?: 'kanban' | 'calendar';
+  @IsIn(['kanban', 'calendar', 'timeline'])
+  template?: 'kanban' | 'calendar' | 'timeline';
 }
 
 export class ListBasesDto {

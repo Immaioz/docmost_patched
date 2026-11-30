@@ -23,7 +23,7 @@ export type BasePropertyType =
   | 'formula'
   | 'longText';
 
-export type BaseViewType = 'table' | 'kanban' | 'calendar';
+export type BaseViewType = 'table' | 'kanban' | 'calendar' | 'timeline';
 
 export type TypeOptions = Record<string, unknown>;
 
@@ -88,6 +88,14 @@ export type ViewConfig = {
     datePropertyId?: string;
     layout?: 'month' | 'week';
     showWeekends?: boolean;
+  };
+  timeline?: {
+    datePropertyId?: string;
+    endPropertyId?: string;
+    zoom?: string;
+    showTable?: boolean;
+    tableWidth?: number;
+    tablePropertyIds?: string[];
   };
 };
 
@@ -265,7 +273,7 @@ export const PROPERTY_TYPES: BasePropertyType[] = [
   'longText',
 ];
 
-export const VIEW_TYPES: BaseViewType[] = ['table', 'kanban', 'calendar'];
+export const VIEW_TYPES: BaseViewType[] = ['table', 'kanban', 'calendar', 'timeline'];
 
 export function encodeOffsetCursor(offset: number): string {
   return Buffer.from(String(offset), 'utf8').toString('base64url');
