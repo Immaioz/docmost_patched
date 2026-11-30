@@ -58,6 +58,7 @@ import {
 import WorkspaceAbilityFactory from '../casl/abilities/workspace-ability.factory';
 import { PageRepo } from '@docmost/db/repos/page/page.repo';
 import { TemplateRepo } from '@docmost/db/repos/template/template.repo';
+import { TemplateAccessService } from '../template/services/template-access.service';
 import { SpaceMemberRepo } from '@docmost/db/repos/space/space-member.repo';
 import { SpaceRepo } from '@docmost/db/repos/space/space.repo';
 import { AttachmentRepo } from '@docmost/db/repos/attachment/attachment.repo';
@@ -648,21 +649,9 @@ export class AttachmentController {
     user: User,
     workspace: Workspace,
   ): Promise<Template> {
-    let TemplateAccessModule: any;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      TemplateAccessModule = require('./../../ee/template/services/template-access.service');
-    } catch (err) {
-      this.logger.debug(
-        'Template module requested but EE module not bundled in this build',
-      );
-      throw new NotFoundException('Template not found');
-    }
-
-    const templateAccessService = this.moduleRef.get(
-      TemplateAccessModule.TemplateAccessService,
-      { strict: false },
-    );
+    const templateAccessService = this.moduleRef.get(TemplateAccessService, {
+      strict: false,
+    });
     return templateAccessService.findEditableTemplate(
       templateId,
       user,

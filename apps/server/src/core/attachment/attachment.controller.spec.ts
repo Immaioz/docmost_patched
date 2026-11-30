@@ -25,11 +25,11 @@ import {
   postInChunks,
 } from '../../../test/multipart.helper';
 
-jest.mock(
-  '../../ee/template/services/template-access.service',
-  () => ({ TemplateAccessService: class TemplateAccessService {} }),
-  { virtual: true },
-);
+import { TemplateAccessService } from '../template/services/template-access.service';
+
+jest.mock('../template/services/template-access.service', () => ({
+  TemplateAccessService: class TemplateAccessService {},
+}));
 
 const USER = { id: 'user-id' };
 const WORKSPACE = { id: 'workspace-id', hostname: 'docs' };
@@ -57,7 +57,7 @@ async function createLocalStorage(): Promise<StorageFixture> {
     read: (key) => driver.read(key),
     leftovers: async () =>
       (await fs.pathExists(filesDir))
-        ? fs.readdir(filesDir, { recursive: true }) as Promise<string[]>
+        ? (fs.readdir(filesDir, { recursive: true }) as Promise<string[]>)
         : [],
     cleanup: () => fs.remove(root),
   };
@@ -253,12 +253,7 @@ describe.each([
         return result;
       },
       '/attachments/upload-image': (req, res) =>
-        controller.uploadAvatarOrLogo(
-          req,
-          res,
-          USER as any,
-          WORKSPACE as any,
-        ),
+        controller.uploadAvatarOrLogo(req, res, USER as any, WORKSPACE as any),
     });
   });
 
@@ -282,11 +277,16 @@ describe.each([
         expect.objectContaining({ id, type: 'page-cover', pageId: PAGE_ID }),
         undefined,
       );
-      expect(attachmentQueue.remove).toHaveBeenCalledWith(`cover-cleanup-${id}`);
+      expect(attachmentQueue.remove).toHaveBeenCalledWith(
+        `cover-cleanup-${id}`,
+      );
       expect(attachmentQueue.add).toHaveBeenCalledWith(
         'delete-unused-cover',
         { pageId: PAGE_ID, attachmentId: id },
-        expect.objectContaining({ jobId: `cover-cleanup-${id}`, delay: 3_600_000 }),
+        expect.objectContaining({
+          jobId: `cover-cleanup-${id}`,
+          delay: 3_600_000,
+        }),
       );
     });
 
@@ -410,14 +410,15 @@ describe.each([
         USER,
         WORKSPACE,
       );
-      expect(moduleRef.get).toHaveBeenCalledWith(
-        jest.requireMock('../../ee/template/services/template-access.service')
-          .TemplateAccessService,
-        { strict: false },
-      );
+      expect(moduleRef.get).toHaveBeenCalledWith(TemplateAccessService, {
+        strict: false,
+      });
       const row = attachmentRepo.insertAttachment.mock.calls[0][0];
       expect(row).toEqual(
-        expect.objectContaining({ templateId: TEMPLATE_ID, spaceId: 'space-1' }),
+        expect.objectContaining({
+          templateId: TEMPLATE_ID,
+          spaceId: 'space-1',
+        }),
       );
       expect(row.pageId).toBeUndefined();
     });
@@ -739,7 +740,9 @@ describe.each([
         method: 'POST',
         url: '/attachments/upload-image',
         headers: MULTIPART_HEADERS,
-        payload: multipartBody(fileName, Buffer.alloc(size), { type: 'avatar' }),
+        payload: multipartBody(fileName, Buffer.alloc(size), {
+          type: 'avatar',
+        }),
       });
 
     it('reports the limit for an image over it', async () => {
