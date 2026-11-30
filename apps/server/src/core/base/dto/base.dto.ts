@@ -37,8 +37,8 @@ export class CreateBaseDto {
   parentPageId?: string;
 
   @IsOptional()
-  @IsIn(['kanban'])
-  template?: 'kanban';
+  @IsIn(['kanban', 'calendar'])
+  template?: 'kanban' | 'calendar';
 }
 
 export class BasePageDto {
@@ -68,8 +68,8 @@ export class ConvertBaseDto {
   pageId: string;
 
   @IsOptional()
-  @IsIn(['kanban'])
-  template?: 'kanban';
+  @IsIn(['kanban', 'calendar'])
+  template?: 'kanban' | 'calendar';
 }
 
 export class ListBasesDto {
@@ -275,6 +275,54 @@ export class ListRowsDto {
   @IsOptional()
   @IsArray()
   sorts?: Array<{ propertyId: string; direction: 'asc' | 'desc' }>;
+
+  @IsOptional()
+  @IsString()
+  timeZone?: string;
+
+  @IsOptional()
+  @IsInt()
+  weekStart?: number;
+
+  @IsOptional()
+  @IsString()
+  today?: string;
+}
+
+export class ListCalendarRowsDto {
+  @IsString()
+  pageId: string;
+
+  @IsString()
+  propertyId: string;
+
+  @IsString()
+  from: string;
+
+  @IsString()
+  to: string;
+
+  @IsOptional()
+  @IsObject()
+  filter?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  limit?: number;
+
+  @IsOptional()
+  @IsString()
+  timeZone?: string;
+
+  @IsOptional()
+  @IsInt()
+  weekStart?: number;
+
+  @IsOptional()
+  @IsString()
+  today?: string;
 }
 
 export class CreateViewDto {

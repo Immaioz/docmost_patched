@@ -84,6 +84,11 @@ export type ViewConfig = {
   groupByPropertyId?: string;
   hiddenChoiceIds?: string[];
   choiceOrder?: string[];
+  calendar?: {
+    datePropertyId?: string;
+    layout?: 'month' | 'week';
+    showWeekends?: boolean;
+  };
 };
 
 export type ViewConfigPatch = {
@@ -186,6 +191,12 @@ export type BaseRowsPage = {
     prevCursor: string | null;
   };
   references?: RowReferences;
+};
+
+export type BaseCalendarRowsPage = {
+  items: IBaseRow[];
+  references?: RowReferences;
+  meta: { total: number; truncated: boolean; timeZone: string };
 };
 
 export function mapProperty(p: BaseProperty): IBaseProperty {

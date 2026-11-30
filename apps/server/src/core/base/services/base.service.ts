@@ -94,7 +94,12 @@ export class BaseService {
     }
 
     const title =
-      dto.name ?? (dto.template === 'kanban' ? 'Kanban' : 'Untitled base');
+      dto.name ??
+      (dto.template === 'kanban'
+        ? 'Kanban'
+        : dto.template === 'calendar'
+          ? 'Calendar'
+          : 'Untitled base');
 
     const page = await this.pageService.create(
       user.id,
@@ -109,12 +114,7 @@ export class BaseService {
       true,
     );
 
-    await this.createDefaultSchema(
-      page,
-      user,
-      workspace.id,
-      dto.template === 'kanban',
-    );
+    await this.createDefaultSchema(page, user, workspace.id, dto.template);
 
     // Base was created with a placeholder id; re-read so isBase/createdAt match.
     return this.buildBase(page, user);
@@ -179,7 +179,7 @@ export class BaseService {
         page,
         user,
         page.workspaceId,
-        template === 'kanban',
+        template as 'kanban' | 'calendar' | undefined,
       );
     }
 
@@ -531,8 +531,10 @@ export class BaseService {
     page: Page,
     user: User,
     workspaceId: string,
-    kanban: boolean,
+    template?: 'kanban' | 'calendar',
   ): Promise<void> {
+    const kanban = template === 'kanban';
+    const calendar = template === 'calendar';
     let position = generateJitteredKeyBetween(null, null);
     const namePropertyId = randomUUID();
 
@@ -553,6 +555,25 @@ export class BaseService {
       .execute();
 
     let groupByPropertyId: string | undefined;
+    let calendarDatePropertyId: string | undefined;
+
+    if (calendar) {
+      calendarDatePropertyId = randomUUID();
+      position = generateJitteredKeyBetween(position, null);
+      await this.db
+        .insertInto('baseProperties')
+        .values({
+          id: calendarDatePropertyId,
+          pageId: page.id,
+          name: 'Date',
+          type: 'date',
+          position,
+          typeOptions: sql`${JSON.stringify({ defaultValue: null })}::text::jsonb` as any,
+          isPrimary: false,
+          workspaceId,
+        })
+        .execute();
+    }
 
     if (kanban) {
       const statusPropertyId = randomUUID();
@@ -577,16 +598,22 @@ export class BaseService {
     }
 
     const viewPosition = generateJitteredKeyBetween(null, null);
-    const viewType: BaseViewType = kanban ? 'kanban' : 'table';
+    const viewType: BaseViewType = kanban
+      ? 'kanban'
+      : calendar
+        ? 'calendar'
+        : 'table';
     const config: ViewConfig = kanban
       ? { groupByPropertyId }
-      : {};
+      : calendar
+        ? { calendar: { datePropertyId: calendarDatePropertyId } }
+        : {};
 
     await this.db
       .insertInto('baseViews')
       .values({
         pageId: page.id,
-        name: kanban ? 'Kanban' : 'Table',
+        name: kanban ? 'Kanban' : calendar ? 'Calendar' : 'Table',
         type: viewType,
         position: viewPosition,
         config: sql`${JSON.stringify(config)}::text::jsonb` as any,

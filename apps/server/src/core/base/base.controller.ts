@@ -31,6 +31,7 @@ import {
   ExpandPagesDto,
   ExportCsvDto,
   ListBasesDto,
+  ListCalendarRowsDto,
   ListRowsDto,
   ReorderPropertyDto,
   ReorderRowDto,
@@ -195,6 +196,15 @@ export class BaseController {
   @Post('rows/reorder')
   async reorderRow(@Body() dto: ReorderRowDto, @AuthUser() user: User) {
     await this.rowService.reorder(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('rows/calendar')
+  async listCalendarRows(
+    @Body() dto: ListCalendarRowsDto,
+    @AuthUser() user: User,
+  ) {
+    return this.rowService.listCalendar(dto, user);
   }
 
   @HttpCode(HttpStatus.OK)

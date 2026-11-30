@@ -13,6 +13,9 @@ import {
 } from '../dto/base.dto';
 import { BaseViewType, ViewConfig, mapView } from '../base.types';
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
 @Injectable()
 export class BaseViewService {
   constructor(
@@ -138,6 +141,13 @@ export class BaseViewService {
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) {
         delete next[key];
+      } else if (
+        ['calendar', 'form', 'timeline'].includes(key) &&
+        isPlainObject(next[key]) &&
+        isPlainObject(value)
+      ) {
+        // The client patches one field at a time (e.g. showWeekends).
+        next[key] = { ...next[key], ...value };
       } else {
         next[key] = value;
       }

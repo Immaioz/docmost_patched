@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectKysely } from 'nestjs-kysely';
-import { sql } from 'kysely';
+import { sql, type SqlBool } from 'kysely';
 import { generateJitteredKeyBetween } from 'fractional-indexing-jittered';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
 import type {
@@ -16,11 +16,13 @@ import {
   CreateRowDto,
   DeleteRowDto,
   DeleteRowsDto,
+  ListCalendarRowsDto,
   ListRowsDto,
   ReorderRowDto,
   UpdateRowDto,
 } from '../dto/base.dto';
 import {
+  BaseCalendarRowsPage,
   BaseRowsPage,
   FilterNode,
   ResolvedPage,
@@ -257,6 +259,71 @@ export class BaseRowService {
         prevCursor: offset > 0 ? encodeOffsetCursor(Math.max(0, offset - limit)) : null,
       },
       references,
+    };
+  }
+
+  async listCalendar(
+    dto: ListCalendarRowsDto,
+    user: User,
+  ): Promise<BaseCalendarRowsPage> {
+    const page = await this.baseService.requireBasePage(dto.pageId);
+    await this.pageAccessService.validateCanView(page, user);
+
+    const properties = await this.baseService.listProperties(page.id);
+    if (!properties.some((p) => p.id === dto.propertyId && p.type === 'date')) {
+      throw new BadRequestException('Calendar date property not found');
+    }
+
+    // A date cell is either the legacy scalar string or {start, end}.
+    // Compare whole days so a range overlapping the window is included.
+    const cellPart = (key: 'start' | 'end') => sql<string>`coalesce(
+      CASE WHEN jsonb_typeof(base_rows.cells -> ${dto.propertyId}) = 'object'
+        THEN base_rows.cells #>> ARRAY[${dto.propertyId}, ${key}]
+      END,
+      base_rows.cells ->> ${dto.propertyId}
+    )`;
+    const start = cellPart('start');
+    const end = cellPart('end');
+    const inWindow = sql<SqlBool>`(
+      ${start} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      AND ${end} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      AND substring(${start} from 1 for 10)::date <= ${dto.to}::date
+      AND substring(${end} from 1 for 10)::date >= ${dto.from}::date
+    )`;
+
+    let query = this.db
+      .selectFrom('baseRows')
+      .selectAll()
+      .where('pageId', '=', page.id)
+      .where('deletedAt', 'is', null)
+      .where(inWindow);
+
+    const filter = this.filterService.buildFilter(
+      (dto.filter as unknown as FilterNode) ?? undefined,
+      new Map(properties.map((property) => [property.id, property])),
+    );
+    if (filter) query = query.where(filter);
+
+    const count = await query
+      .clearSelect()
+      .select(sql<number>`count(*)::int`.as('count'))
+      .executeTakeFirst();
+    const limit = dto.limit ?? 1000;
+    const rows = await query
+      .orderBy('position', (ob) => ob.collate('C').asc())
+      .orderBy('id', 'asc')
+      .limit(limit + 1)
+      .execute();
+
+    const items = rows.slice(0, limit).map(mapRow);
+    return {
+      items,
+      references: await this.buildReferences(items, properties),
+      meta: {
+        total: count?.count ?? 0,
+        truncated: rows.length > limit,
+        timeZone: dto.timeZone ?? 'UTC',
+      },
     };
   }
 
